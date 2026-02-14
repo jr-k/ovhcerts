@@ -32,7 +32,7 @@ def write_credentials():
     for ini_key, env_key in env_keys:
         value = os.environ.get(env_key)
         if not value:
-            log.error("Variable d'environnement manquante : %s", env_key)
+            log.error("Missing environment variable: %s", env_key)
             sys.exit(1)
         lines.append(f"{ini_key} = {value}")
 
@@ -40,12 +40,12 @@ def write_credentials():
         f.write("\n".join(lines) + "\n")
 
     os.chmod(CREDENTIALS_PATH, 0o600)
-    log.info("Credentials ecrits dans %s", CREDENTIALS_PATH)
+    log.info("Credentials written to %s", CREDENTIALS_PATH)
 
 
 def load_dns_config():
     if not os.path.exists(DNS_CONFIG_PATH):
-        log.warning("%s introuvable, aucun certificat a gerer", DNS_CONFIG_PATH)
+        log.warning("%s not found, no certificates to manage", DNS_CONFIG_PATH)
         return []
 
     with open(DNS_CONFIG_PATH) as f:
@@ -54,10 +54,10 @@ def load_dns_config():
     for i, entry in enumerate(entries):
         for field in ("email", "cert_name", "domains", "cron"):
             if field not in entry:
-                log.error("Entree %d : champ '%s' manquant", i, field)
+                log.error("Entry %d: missing field '%s'", i, field)
                 sys.exit(1)
 
-    log.info("%d entree(s) chargee(s) depuis %s", len(entries), DNS_CONFIG_PATH)
+    log.info("%d entry(ies) loaded from %s", len(entries), DNS_CONFIG_PATH)
     return entries
 
 
@@ -79,12 +79,12 @@ def build_certbot_cmd(entry):
 
 def run_certbot(entry):
     cmd = build_certbot_cmd(entry)
-    log.info("Execution : %s", " ".join(cmd))
+    log.info("Running: %s", " ".join(cmd))
     result = subprocess.run(cmd)
     if result.returncode != 0:
-        log.warning("certbot a echoue pour %s (code %d)", entry["cert_name"], result.returncode)
+        log.warning("certbot failed for %s (code %d)", entry["cert_name"], result.returncode)
     else:
-        log.info("Certificat %s traite", entry["cert_name"])
+        log.info("Certificate %s processed", entry["cert_name"])
     return result.returncode
 
 
@@ -99,7 +99,7 @@ def setup_cron(entries):
 
         with open(script_path, "w") as f:
             f.write("#!/bin/sh\n")
-            f.write(f'echo "[$(date)] Renouvellement {entry["cert_name"]}..." >> {LOG_PATH}\n')
+            f.write(f'echo "[$(date)] Renewing {entry["cert_name"]}..." >> {LOG_PATH}\n')
             f.write(f"{cmd_str} >> {LOG_PATH} 2>&1\n")
 
         os.chmod(script_path, 0o755)
@@ -113,10 +113,10 @@ def setup_cron(entries):
         text=True,
     )
     if proc.returncode != 0:
-        log.error("Impossible d'installer le crontab")
+        log.error("Failed to install crontab")
         sys.exit(1)
 
-    log.info("Crontab installe avec %d entree(s) :", len(cron_lines))
+    log.info("Crontab installed with %d entry(ies):", len(cron_lines))
     for line in cron_lines:
         log.info("  %s", line)
 
@@ -128,19 +128,19 @@ def main():
     entries = load_dns_config()
 
     if not entries:
-        log.warning("Aucune entree, rien a faire.")
+        log.warning("No entries found, nothing to do.")
         sys.exit(0)
 
     run_on_start = os.environ.get("RUN_ON_START", "true").lower() == "true"
     if run_on_start:
-        log.info("--- Execution initiale ---")
+        log.info("--- Initial run ---")
         for entry in entries:
             run_certbot(entry)
 
-    log.info("--- Configuration cron ---")
+    log.info("--- Setting up cron ---")
     setup_cron(entries)
 
-    log.info("--- Demarrage crond ---")
+    log.info("--- Starting crond ---")
     os.makedirs("/var/log", exist_ok=True)
     open(LOG_PATH, "a").close()
 
