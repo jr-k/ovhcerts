@@ -1,0 +1,12 @@
+services:
+  certbot:
+    build: .
+    env_file: .env
+    environment:
+      - RUN_ON_START=true
+    volumes:
+      - ./dns:/app/dns:ro
+      - letsencrypt:/etc/letsencrypt
+
+volumes:
+  letsencrypt:

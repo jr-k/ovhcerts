@@ -1,0 +1,26 @@
+[
+  {
+    "email": "dns@jierka.com",
+    "cert_name": "jierka.com",
+    "domains": ["jierka.com"],
+    "cron": "0 0 * * *"
+  },
+  {
+    "email": "dns@jierka.com",
+    "cert_name": "wildcard.jierka.com",
+    "domains": ["*.jierka.com"],
+    "cron": "0 0 * * *"
+  },
+  {
+    "email": "dns@jierka.com",
+    "cert_name": "jessym.fr",
+    "domains": ["jessym.fr"],
+    "cron": "0 0 * * *"
+  },
+  {
+    "email": "dns@jierka.com",
+    "cert_name": "wildcard.jessym.fr",
+    "domains": ["*.jessym.fr"],
+    "cron": "0 0 * * *"
+  }
+]
